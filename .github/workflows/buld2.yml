@@ -1,0 +1,44 @@
+name: Build PC Remote (IPA & EXE)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: Build unsigned IPA
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -archivePath build/App.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          mkdir -p build/Payload
+          cp -r build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build && zip -r ../../../PC-Remote.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iOS-IPA
+          path: PC-Remote.ipa
+
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install -r pc_server/requirements.txt pyinstaller
+          pyinstaller --onefile --name pc_agent --add-data "www/index.html;www" pc_server/pc_agent.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-EXE
+          path: dist/pc_agent.exe
