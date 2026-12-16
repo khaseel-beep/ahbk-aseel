@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>التحكم بالكمبيوتر عن بُعد | PC Remote</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background: #090d16;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.62);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start py-4 px-3 sm:py-8">
+
+  <!-- Mobile App Shell -->
+  <div class="w-full max-w-md bg-slate-950/90 border border-slate-800/80 rounded-[2rem] shadow-2xl overflow-hidden flex flex-col min-h-[760px] relative">
+
+    <!-- Top Status Bar & Device Header -->
+    <header class="px-5 pt-5 pb-4 bg-gradient-to-b from-slate-900/95 to-slate-950/60 border-b border-slate-800/70">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="device-icon-wrap" class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <rect x="2" y="3" width="20" height="14" rx="2.5"></rect>
+              <path d="M8 21h8M12 17v4"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold text-white leading-tight">DESKTOP-PRO</h1>
+            <p class="text-xs text-slate-400">Windows 11 • 192.168.1.45</p>
+          </div>
+        </div>
+        <div id="status-pill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="status-text">متصل</span>
+        </div>
+      </div>
+
+      <!-- Uptime Banner -->
+      <div class="mt-4 glass-card rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <span class="text-xs text-slate-400 block">مدة تشغيل الجهاز (Uptime)</span>
+          <div id="uptime-display" class="text-lg font-extrabold text-sky-300 tabular-nums mt-0.5">
+            04ي : 12س : 38د : 15ث
+          </div>
+        </div>
+        <div class="text-left">
+          <span class="text-[11px] text-slate-400 block">حرارة المعالج</span>
+          <span id="temp-display" class="text-sm font-bold text-amber-300 tabular-nums">52°C</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-5 py-4 overflow-y-auto space-y-4 pb-24">
+
+      <!-- TAB 1: CONTROL -->
+      <section id="tab-control" class="space-y-4">
+
+        <!-- Wake Up Banner (Shown only when sleeping or off) -->
+        <div id="wake-banner" class="hidden glass-card rounded-2xl p-4 border-indigo-500/40 bg-indigo-950/30 text-center space-y-3">
+          <p id="wake-banner-msg" class="text-sm text-indigo-200 font-medium">الجهاز في وضع السكون حالياً.</p>
+          <button id="btn-wake" type="button" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:scale-[0.98] transition text-white font-bold text-sm">
+            إيقاظ الجهاز (Wake-on-LAN)
+          </button>
+        </div>
+
+        <!-- Live Screen & Activity Mini Preview -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="live-rec-dot" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span class="text-xs font-bold text-slate-200">شاشة الجهاز والنشاط الحالي</span>
+            </div>
+            <button id="btn-open-screen" type="button" class="text-[11px] font-bold text-sky-400 hover:text-sky-300">
+              تكبير الشاشة ↗
+            </button>
+          </div>
+          <div class="relative rounded-xl overflow-hidden border border-slate-700/70 bg-slate-900 aspect-video">
+            <canvas id="mini-screen-canvas" class="w-full h-full block"></canvas>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <div class="truncate">
+              <span class="text-slate-400">يعمل الآن: </span>
+              <span id="mini-activity-text" class="font-bold text-sky-300">VS Code — تعديل مشروع Python</span>
+            </div>
+            <span id="mini-idle-text" class="text-[11px] text-slate-400 shrink-0">نشط الآن</span>
+          </div>
+        </div>
+
+        <!-- Power Actions -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-sm font-bold text-slate-200">أوامر الطاقة</h2>
+            <span class="text-[11px] text-slate-400">معاينة تفاعلية</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button data-power="shutdown" type="button" class="power-btn group glass-card hover:bg-rose-500/15 hover:border-rose-500/40 active:scale-[0.97] transition rounded-2xl p-3.5 flex items-center gap-3 text-right">
+              <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                  <line x1="12" y1="2" x2="12" y2="12"></line>
+                </svg>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">إيقاف التشغيل</div>
+                <div class="text-[11px] text-slate-400">Shutdown</div>
+              </div>
+            </button>
+
+            <button data-power="restart" type="button" class="power-btn group glass-card hover:bg-amber-500/15 hover:border-amber-500/40 active:scale-[0.97] transition rounded-2xl p-3.5 flex items-center gap-3 text-right">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">إعادة تشغيل</div>
+                <div class="text-[11px] text-slate-400">Restart</div>
+              </div>
+            </button>
+
+            <button data-power="sleep" type="button" class="power-btn group glass-card hover:bg-indigo-500/15 hover:border-indigo-500/40 active:scale-[0.97] transition rounded-2xl p-3.5 flex items-center gap-3 text-right">
+              <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">وضع السكون</div>
+                <div class="text-[11px] text-slate-400">Sleep</div>
+              </div>
+            </button>
+
+            <button data-power="lock" type="button" class="power-btn group glass-card hover:bg-sky-500/15 hover:border-sky-500/40 active:scale-[0.97] transition rounded-2xl p-3.5 flex items-center gap-3 text-right">
+              <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">قفل الشاشة</div>
+                <div class="text-[11px] text-slate-400">Lock PC</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live System Stats -->
+        <div>
+          <h2 class="text-sm font-bold text-slate-200 mb-2.5">أداء الجهاز المباشر</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <!-- CPU -->
+            <div class="glass-card rounded-2xl p-3.5">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>المعالج (CPU)</span>
+                <span id="cpu-val" class="font-bold text-sky-400 tabular-nums">28%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full mt-2.5 overflow-hidden">
+                <div id="cpu-bar" class="h-full bg-sky-400 rounded-full transition-all duration-500" style="width: 28%"></div>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-2">3.8 GHz • 8 أنوية</p>
+            </div>
+
+            <!-- RAM -->
+            <div class="glass-card rounded-2xl p-3.5">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>الذاكرة (RAM)</span>
+                <span id="ram-val" class="font-bold text-emerald-400 tabular-nums">38%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full mt-2.5 overflow-hidden">
+                <div id="ram-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 38%"></div>
+              </div>
+              <p id="ram-sub" class="text-[11px] text-slate-500 mt-2 tabular-nums">12.2 / 32 GB</p>
+            </div>
+
+            <!-- Disk -->
+            <div class="glass-card rounded-2xl p-3.5">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>القرص (SSD C:)</span>
+                <span class="font-bold text-violet-400 tabular-nums">46%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full mt-2.5 overflow-hidden">
+                <div class="h-full bg-violet-400 rounded-full" style="width: 46%"></div>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-2 tabular-nums">460 / 1000 GB</p>
+            </div>
+
+            <!-- Network -->
+            <div class="glass-card rounded-2xl p-3.5 flex flex-col justify-between">
+              <span class="text-xs text-slate-400">الشبكة (Wi-Fi)</span>
+              <div class="mt-2 space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400">تنزيل</span>
+                  <span id="net-down" class="font-bold text-sky-300 tabular-nums">34.2 Mbps</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400">رفع</span>
+                  <span id="net-up" class="font-bold text-emerald-300 tabular-nums">8.4 Mbps</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Controls: Volume, Brightness, Media -->
+        <div class="glass-card rounded-2xl p-4 space-y-4">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-200">مستوى الصوت</span>
+              <div class="flex items-center gap-2">
+                <span id="vol-val" class="text-sky-400 font-bold tabular-nums">65%</span>
+                <button id="btn-mute" type="button" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">كتم</button>
+              </div>
+            </div>
+            <input id="vol-slider" type="range" min="0" max="100" value="65" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-200">سطوع الشاشة</span>
+              <span id="bright-val" class="text-amber-300 font-bold tabular-nums">80%</span>
+            </div>
+            <input id="bright-slider" type="range" min="10" max="100" value="80" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+
+          <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">التحكم بالوسائط</span>
+            <div class="flex items-center gap-2">
+              <button data-media="السابق" type="button" class="media-btn w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200 active:scale-95 transition" title="السابق">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+              </button>
+              <button id="btn-play-pause" type="button" class="w-10 h-9 rounded-xl bg-sky-500 hover:bg-sky-400 flex items-center justify-center text-white active:scale-95 transition" title="تشغيل / إيقاف">
+                <svg id="play-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+              <button data-media="التالي" type="button" class="media-btn w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200 active:scale-95 transition" title="التالي">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zm-10 12l8.5-6L6 6z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SCREEN & ACTIVITY -->
+      <section id="tab-screen" class="hidden space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-200">بث شاشة الكمبيوتر</h2>
+          <div class="flex items-center gap-2">
+            <button id="btn-toggle-live" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+              بث مباشر: يعمل
+            </button>
+            <button id="btn-snapshot" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[11px] font-bold">
+              لقطة شاشة
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-2.5 space-y-2.5">
+          <div class="relative rounded-xl overflow-hidden border border-slate-700/80 bg-slate-900 aspect-video">
+            <canvas id="full-screen-canvas" class="w-full h-full block"></canvas>
+          </div>
+          <div class="flex items-center justify-between px-1 text-[11px] text-slate-400">
+            <span id="screen-res-label">الدقة: 1920×1080 • 60Hz</span>
+            <span id="screen-fps-label" class="tabular-nums text-emerald-400">تحديث تلقائي</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-200">ماذا يفعل الكمبيوتر الآن؟</span>
+            <span id="activity-badge" class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-[11px] font-semibold">نشط</span>
+          </div>
+          <div id="activity-details" class="text-xs text-slate-300 leading-relaxed">
+            النافذة النشطة: <strong class="text-white">Visual Studio Code</strong> — كتابة كود الخادم المحلي.
+          </div>
+          <div class="pt-1">
+            <span class="text-[11px] text-slate-400 block mb-1.5">تبديل سيناريو النشاط (للمعاينة):</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-scene="coding" type="button" class="scene-btn px-2.5 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px] font-bold">برمجة (VS Code)</button>
+              <button data-scene="youtube" type="button" class="scene-btn px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-semibold">مشاهدة (YouTube)</button>
+              <button data-scene="download" type="button" class="scene-btn px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-semibold">تنزيل لعبة (Steam)</button>
+              <button data-scene="desktop" type="button" class="scene-btn px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-semibold">سطح المكتب</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PROCESSES -->
+      <section id="tab-processes" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-200">البرامج النشطة</h2>
+          <button id="btn-refresh-proc" type="button" class="text-xs text-sky-400 hover:text-sky-300 font-semibold">تحديث القائمة</button>
+        </div>
+        <div id="process-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 3: CONNECTION SETTINGS -->
+      <section id="tab-settings" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 space-y-3.5">
+          <h2 class="text-sm font-bold text-white">إعدادات الاتصال بالكمبيوتر</h2>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">عنوان IP المحلي للكمبيوتر</label>
+            <input id="input-ip" type="text" value="192.168.1.45" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400" dir="ltr" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">المنفذ (Port)</label>
+              <input id="input-port" type="text" value="8000" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400" dir="ltr" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">رمز الحماية (PIN)</label>
+              <input id="input-pin" type="password" value="2026" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400" dir="ltr" />
+            </div>
+          </div>
+          <button id="btn-test-conn" type="button" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.98] transition text-white font-bold text-sm">
+            حفظ واختبار الاتصال
+          </button>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 space-y-2 text-xs text-slate-300 leading-relaxed">
+          <h3 class="font-bold text-sky-300 text-sm">ملاحظة التشغيل الحقيقي على iPhone</h3>
+          <p>هذه المعاينة تعمل ببيانات تجريبية تفاعلية. لتشغيلها فعلياً على جهازك، شغّل ملف الخادم المرفق (<code class="text-sky-300">pc_agent.py</code>) على الكمبيوتر، ثم افتح الرابط المحلي من متصفح Safari على الآيفون واضغط <strong>إضافة إلى الشاشة الرئيسية</strong>.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="absolute bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800/80 px-6 py-2.5 flex items-center justify-around">
+      <button data-tab="control" type="button" class="nav-btn flex flex-col items-center gap-1 text-sky-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span class="text-[11px] font-bold">التحكم</span>
+      </button>
+
+      <button data-tab="screen" type="button" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="2" y="4" width="20" height="13" rx="2"></rect>
+          <path d="M8 21h8M12 17v4"></path>
+        </svg>
+        <span class="text-[11px] font-semibold">الشاشة</span>
+      </button>
+
+      <button data-tab="processes" type="button" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+        <span class="text-[11px] font-semibold">البرامج</span>
+      </button>
+
+      <button data-tab="settings" type="button" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span class="text-[11px] font-semibold">الاتصال</span>
+      </button>
+    </nav>
+
+    <!-- In-Page Confirmation Modal -->
+    <div id="confirm-modal" class="hidden absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-6">
+      <div class="w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <h3 id="modal-title" class="text-base font-bold text-white">تأكيد الأمر</h3>
+        <p id="modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+        <div class="flex items-center gap-2.5 pt-1">
+          <button id="modal-confirm" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs transition">تأكيد التنفيذ</button>
+          <button id="modal-cancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition">إلغاء</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute top-4 inset-x-6 z-40 px-4 py-2.5 rounded-2xl bg-slate-800/95 border border-sky-400/30 text-xs font-semibold text-sky-200 text-center shadow-lg transition-all"></div>
+
+  </div>
+
+  <script>
+    const state = {
+      powerState: 'online', // 'online' | 'sleep' | 'off' | 'locked'
+      uptimeSeconds: (4 * 86400) + (12 * 3600) + (38 * 60) + 15,
+      cpu: 28,
+      ramUsedGB: 12.2,
+      ramTotalGB: 32,
+      temp: 52,
+      volume: 65,
+      muted: false,
+      brightness: 80,
+      playing: false,
+      pendingPowerAction: null,
+      liveScreen: true,
+      activeScene: 'coding',
+      downloadProgress: 64,
+      cursorPhase: 0,
+      processes: [
+        { id: 1, name: 'Google Chrome', cpu: 11.4, ram: 3.4 },
+        { id: 2, name: 'VS Code', cpu: 6.2, ram: 2.1 },
+        { id: 3, name: 'Discord', cpu: 2.1, ram: 0.9 },
+        { id: 4, name: 'Steam Client', cpu: 1.5, ram: 0.7 },
+        { id: 5, name: 'OBS Studio', cpu: 4.8, ram: 1.4 }
+      ]
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = el('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function formatUptime(sec) {
+      if (state.powerState !== 'online' && state.powerState !== 'locked') return '00ي : 00س : 00د : 00ث';
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d)}ي : ${pad(h)}س : ${pad(m)}د : ${pad(s)}ث`;
+    }
+
+    function updateStatusUI() {
+      const pill = el('status-pill');
+      const dot = el('status-dot');
+      const text = el('status-text');
+      const wakeBanner = el('wake-banner');
+      const wakeMsg = el('wake-banner-msg');
+
+      if (state.powerState === 'online') {
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = 'متصل';
+        wakeBanner.classList.add('hidden');
+      } else if (state.powerState === 'locked') {
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-400 text-xs font-semibold';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+        text.textContent = 'مقفول';
+        wakeBanner.classList.add('hidden');
+      } else if (state.powerState === 'sleep') {
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold';
+        dot.className = 'w-2 h-2 rounded-full bg-indigo-400';
+        text.textContent = 'سكون';
+        wakeBanner.classList.remove('hidden');
+        wakeMsg.textContent = 'الجهاز في وضع السكون (Sleep) حالياً.';
+      } else {
+        pill.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        text.textContent = 'متوقف';
+        wakeBanner.classList.remove('hidden');
+        wakeMsg.textContent = 'تم إيقاف تشغيل الجهاز.';
+      }
+      el('uptime-display').textContent = formatUptime(state.uptimeSeconds);
+    }
+
+    function updateTelemetry() {
+      if (state.powerState === 'sleep' || state.powerState === 'off') {
+        el('cpu-val').textContent = '0%';
+        el('cpu-bar').style.width = '0%';
+        el('ram-val').textContent = '0%';
+        el('ram-bar').style.width = '0%';
+        el('ram-sub').textContent = `0.0 / ${state.ramTotalGB} GB`;
+        el('net-down').textContent = '0.0 Mbps';
+        el('net-up').textContent = '0.0 Mbps';
+        el('temp-display').textContent = '--°C';
+        return;
+      }
+
+      const ramPct = Math.round((state.ramUsedGB / state.ramTotalGB) * 100);
+      el('cpu-val').textContent = `${state.cpu}%`;
+      el('cpu-bar').style.width = `${state.cpu}%`;
+      el('ram-val').textContent = `${ramPct}%`;
+      el('ram-bar').style.width = `${ramPct}%`;
+      el('ram-sub').textContent = `${state.ramUsedGB.toFixed(1)} / ${state.ramTotalGB} GB`;
+      el('temp-display').textContent = `${state.temp}°C`;
+    }
+
+    function renderProcesses() {
+      const list = el('process-list');
+      if (state.processes.length === 0) {
+        list.innerHTML = '<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">لا توجد برامج نشطة حالياً.</div>';
+        return;
+      }
+      list.innerHTML = state.processes.map((p) => `
+        <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-white">${p.name}</div>
+            <div class="text-[11px] text-slate-400 tabular-nums">CPU ${p.cpu}% • RAM ${p.ram} GB</div>
+          </div>
+          <button data-kill="${p.id}" type="button" class="kill-btn px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+            إنهاء
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // Tick every second
+    setInterval(() => {
+      if (state.powerState === 'online' || state.powerState === 'locked') {
+        state.uptimeSeconds += 1;
+        state.cpu = Math.max(8, Math.min(82, state.cpu + Math.floor(Math.random() * 7) - 3));
+        state.temp = Math.max(44, Math.min(72, state.temp + Math.floor(Math.random() * 3) - 1));
+        el('net-down').textContent = `${(20 + Math.random() * 25).toFixed(1)} Mbps`;
+        el('net-up').textContent = `${(4 + Math.random() * 8).toFixed(1)} Mbps`;
+      }
+      el('uptime-display').textContent = formatUptime(state.uptimeSeconds);
+      updateTelemetry();
+    }, 1000);
+
+    // Navigation Tabs
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        ['control', 'screen', 'processes', 'settings'].forEach((t) => {
+          el(`tab-${t}`).classList.toggle('hidden', t !== target);
+        });
+        document.querySelectorAll('.nav-btn').forEach((b) => {
+          const active = b.dataset.tab === target;
+          b.classList.toggle('text-sky-400', active);
+          b.classList.toggle('text-slate-400', !active);
+        });
+      });
+    });
+
+    // Power Action Modal
+    const powerLabels = {
+      shutdown: { title: 'إيقاف تشغيل الكمبيوتر', desc: 'سيتم إغلاق جميع البرامج وإطفاء الجهاز بالكامل.' },
+      restart: { title: 'إعادة تشغيل الكمبيوتر', desc: 'سيتم إعادة تشغيل النظام وتصفير عداد مدة التشغيل.' },
+      sleep: { title: 'وضع السكون (Sleep)', desc: 'سيتم إدخال الجهاز في وضع السكون لتوفير الطاقة.' },
+      lock: { title: 'قفل الشاشة (Lock)', desc: 'سيتم قفل شاشة الكمبيوتر فوراً لحماية الخصوصية.' }
+    };
+
+    document.querySelectorAll('.power-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.power;
+        state.pendingPowerAction = action;
+        el('modal-title').textContent = powerLabels[action].title;
+        el('modal-desc').textContent = powerLabels[action].desc;
+        el('confirm-modal').classList.remove('hidden');
+      });
+    });
+
+    el('modal-cancel').addEventListener('click', () => {
+      state.pendingPowerAction = null;
+      el('confirm-modal').classList.add('hidden');
+    });
+
+    el('modal-confirm').addEventListener('click', () => {
+      const action = state.pendingPowerAction;
+      el('confirm-modal').classList.add('hidden');
+      if (!action) return;
+
+      if (action === 'shutdown') {
+        state.powerState = 'off';
+        showToast('تم إرسال أمر إيقاف التشغيل');
+      } else if (action === 'sleep') {
+        state.powerState = 'sleep';
+        showToast('تم تفعيل وضع السكون');
+      } else if (action === 'lock') {
+        state.powerState = 'locked';
+        showToast('تم قفل شاشة الكمبيوتر');
+      } else if (action === 'restart') {
+        state.powerState = 'off';
+        updateStatusUI();
+        updateTelemetry();
+        showToast('جاري إعادة تشغيل الجهاز...');
+        setTimeout(() => {
+          state.powerState = 'online';
+          state.uptimeSeconds = 1;
+          updateStatusUI();
+          updateTelemetry();
+          showToast('تمت إعادة التشغيل بنجاح');
+        }, 2000);
+        return;
+      }
+      updateStatusUI();
+      updateTelemetry();
+    });
+
+    el('btn-wake').addEventListener('click', () => {
+      state.powerState = 'online';
+      if (state.uptimeSeconds === 0) state.uptimeSeconds = 1;
+      updateStatusUI();
+      updateTelemetry();
+      showToast('تم إيقاظ الكمبيوتر بنجاح');
+    });
+
+    // Volume & Brightness
+    el('vol-slider').addEventListener('input', (e) => {
+      state.volume = Number(e.target.value);
+      state.muted = state.volume === 0;
+      el('vol-val').textContent = state.muted ? 'مكتوم' : `${state.volume}%`;
+    });
+
+    el('btn-mute').addEventListener('click', () => {
+      state.muted = !state.muted;
+      el('vol-val').textContent = state.muted ? 'مكتوم' : `${state.volume}%`;
+      el('btn-mute').textContent = state.muted ? 'إلغاء الكتم' : 'كتم';
+      showToast(state.muted ? 'تم كتم الصوت' : 'تم تشغيل الصوت');
+    });
+
+    el('bright-slider').addEventListener('input', (e) => {
+      state.brightness = Number(e.target.value);
+      el('bright-val').textContent = `${state.brightness}%`;
+    });
+
+    // Media Controls
+    el('btn-play-pause').addEventListener('click', () => {
+      state.playing = !state.playing;
+      el('play-icon').innerHTML = state.playing
+        ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+        : '<path d="M8 5v14l11-7z"/>';
+      showToast(state.playing ? 'تم تشغيل الوسائط' : 'تم إيقاف الوسائط مؤقتاً');
+    });
+
+    document.querySelectorAll('.media-btn').forEach((btn) => {
+      btn.addEventListener('click', () => showToast(`تم الانتقال إلى: ${btn.dataset.media}`));
+    });
+
+    // Process Kill Delegation
+    el('process-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.kill-btn');
+      if (!btn) return;
+      const id = Number(btn.dataset.kill);
+      const proc = state.processes.find((p) => p.id === id);
+      if (!proc) return;
+      state.processes = state.processes.filter((p) => p.id !== id);
+      state.ramUsedGB = Math.max(3.2, state.ramUsedGB - proc.ram);
+      renderProcesses();
+      updateTelemetry();
+      showToast(`تم إنهاء ${proc.name}`);
+    });
+
+    el('btn-refresh-proc').addEventListener('click', () => {
+      renderProcesses();
+      showToast('تم تحديث قائمة البرامج');
+    });
+
+    el('btn-test-conn').addEventListener('click', () => {
+      const ip = el('input-ip').value.trim();
+      const port = el('input-port').value.trim();
+      showToast(`تم حفظ الإعدادات (${ip}:${port})`);
+    });
+
+    const scenes = {
+      coding: {
+        short: 'VS Code — تعديل مشروع Python',
+        detail: 'النافذة النشطة: <strong class="text-white">Visual Studio Code</strong> — كتابة وتشغيل الخادم المحلي.',
+        badge: 'برمجة'
+      },
+      youtube: {
+        short: 'Google Chrome — تشغيل فيديو YouTube',
+        detail: 'النافذة النشطة: <strong class="text-white">Google Chrome</strong> — يشاهد فيديو بدقة 1080p مع تشغيل الصوت.',
+        badge: 'وسائط'
+      },
+      download: {
+        short: 'Steam — تنزيل تحديث (64%)',
+        detail: 'النافذة النشطة: <strong class="text-white">Steam Client</strong> — جاري تنزيل ملفات التحديث بسرعة 34 MB/s.',
+        badge: 'تنزيل'
+      },
+      desktop: {
+        short: 'سطح المكتب — في وضع الاستعداد',
+        detail: 'النافذة النشطة: <strong class="text-white">Windows Desktop</strong> — لا توجد نوافذ مفتوحة حالياً.',
+        badge: 'خامل'
+      }
+    };
+
+    function drawDesktopToCanvas(canvas) {
+      if (!canvas) return;
+      const w = canvas.width = 480;
+      const h = canvas.height = 270;
+      const ctx = canvas.getContext('2d');
+
+      if (state.powerState === 'off' || state.powerState === 'sleep') {
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 16px Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.powerState === 'sleep' ? 'الشاشة في وضع السكون (Sleep)' : 'الجهاز متوقف عن التشغيل', w / 2, h / 2);
+        return;
+      }
+
+      if (state.powerState === 'locked') {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        const now = new Date();
+        ctx.fillText(now.toTimeString().slice(0, 5), w / 2, h / 2 - 10);
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = '14px Cairo, sans-serif';
+        ctx.fillText('الشاشة مقفولة — DESKTOP-PRO', w / 2, h / 2 + 22);
+        return;
+      }
+
+      // Wallpaper gradient
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#0f172a');
+      bg.addColorStop(0.5, '#1e293b');
+      bg.addColorStop(1, '#0c4a6e');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Scene window
+      if (state.activeScene === 'coding') {
+        ctx.fillStyle = '#1e1e2e';
+        ctx.fillRect(36, 22, 408, 206);
+        ctx.fillStyle = '#181825';
+        ctx.fillRect(36, 22, 408, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(46, 29, 8, 8);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('pc_agent.py - Visual Studio Code', 64, 37);
+        // Sidebar & code lines
+        ctx.fillStyle = '#11111b';
+        ctx.fillRect(36, 44, 65, 184);
+        const colors = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#94a3b8'];
+        for (let i = 0; i < 9; i++) {
+          ctx.fillStyle = colors[i % colors.length];
+          const lineW = 90 + ((i * 37 + state.cursorPhase * 5) % 180);
+          ctx.fillRect(114, 58 + i * 16, lineW, 6);
+        }
+      } else if (state.activeScene === 'youtube') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(30, 20, 420, 210);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(46, 48, 260, 146);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(166, 108);
+        ctx.lineTo(166, 134);
+        ctx.lineTo(190, 121);
+        ctx.closePath();
+        ctx.fill();
+        // Progress bar
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(46, 188, 260, 4);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(46, 188, 80 + ((state.cursorPhase * 8) % 170), 4);
+        // Sidebar thumbnails
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(318, 48 + i * 50, 118, 40);
+        }
+      } else if (state.activeScene === 'download') {
+        ctx.fillStyle = '#171a21';
+        ctx.fillRect(50, 32, 380, 185);
+        ctx.fillStyle = '#66c0f4';
+        ctx.font = 'bold 14px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('STEAM — DOWNLOADS', 70, 62);
+        ctx.fillStyle = '#2a475e';
+        ctx.fillRect(70, 95, 340, 18);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(70, 95, Math.round(3.4 * state.downloadProgress), 18);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.fillText(`${state.downloadProgress}% • 34.2 MB/s`, 70, 135);
+      } else {
+        // Desktop icons
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = 'rgba(255,255,255,0.18)';
+          ctx.fillRect(20, 20 + i * 44, 28, 28);
+        }
+      }
+
+      // Windows 11 Taskbar
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(0, h - 28, w, 28);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(w / 2 - 36, h - 20, 12, 12);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(w / 2 - 16, h - 20, 12, 12);
+      ctx.fillRect(w / 2 + 4, h - 20, 12, 12);
+      ctx.fillRect(w / 2 + 24, h - 20, 12, 12);
+
+      // Animated mouse cursor
+      const cx = 180 + Math.sin(state.cursorPhase * 0.4) * 70;
+      const cy = 110 + Math.cos(state.cursorPhase * 0.3) * 35;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx, cy + 14);
+      ctx.lineTo(cx + 9, cy + 10);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function updateScreenViews() {
+      const info = scenes[state.activeScene];
+      if (state.powerState === 'sleep' || state.powerState === 'off') {
+        el('mini-activity-text').textContent = state.powerState === 'sleep' ? 'في وضع السكون' : 'الجهاز متوقف';
+        el('activity-badge').textContent = 'متوقف';
+        el('activity-details').textContent = 'الشاشة مغلقة حالياً.';
+        el('live-rec-dot').classList.add('hidden');
+      } else if (state.powerState === 'locked') {
+        el('mini-activity-text').textContent = 'شاشة القفل (Lock Screen)';
+        el('activity-badge').textContent = 'مقفول';
+        el('activity-details').textContent = 'الجهاز مقفول وينتظر كلمة المرور.';
+        el('live-rec-dot').classList.remove('hidden');
+      } else {
+        el('mini-activity-text').textContent = info.short;
+        el('activity-badge').textContent = info.badge;
+        el('activity-details').innerHTML = info.detail;
+        el('live-rec-dot').classList.remove('hidden');
+      }
+      drawDesktopToCanvas(el('mini-screen-canvas'));
+      drawDesktopToCanvas(el('full-screen-canvas'));
+    }
+
+    el('btn-open-screen').addEventListener('click', () => {
+      document.querySelector('.nav-btn[data-tab="screen"]').click();
+    });
+
+    el('btn-toggle-live').addEventListener('click', () => {
+      state.liveScreen = !state.liveScreen;
+      el('btn-toggle-live').textContent = state.liveScreen ? 'بث مباشر: يعمل' : 'بث مباشر: متوقف';
+      el('screen-fps-label').textContent = state.liveScreen ? 'تحديث تلقائي' : 'متوقف مؤقتاً';
+      showToast(state.liveScreen ? 'تم تشغيل البث المباشر للشاشة' : 'تم إيقاف تحديث الشاشة مؤقتاً');
+    });
+
+    el('btn-snapshot').addEventListener('click', () => {
+      drawDesktopToCanvas(el('full-screen-canvas'));
+      showToast('تم حفظ لقطة للشاشة الحالية');
+    });
+
+    document.querySelectorAll('.scene-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeScene = btn.dataset.scene;
+        document.querySelectorAll('.scene-btn').forEach((b) => {
+          const active = b.dataset.scene === state.activeScene;
+          b.className = active
+            ? 'scene-btn px-2.5 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px] font-bold'
+            : 'scene-btn px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-semibold';
+        });
+        updateScreenViews();
+      });
+    });
+
+    setInterval(() => {
+      if (state.liveScreen) {
+        state.cursorPhase += 1;
+        if (state.activeScene === 'download' && state.powerState === 'online') {
+          state.downloadProgress = state.downloadProgress >= 100 ? 12 : state.downloadProgress + 2;
+        }
+        updateScreenViews();
+      }
+    }, 900);
+
+    // Init
+    renderProcesses();
+    updateStatusUI();
+    updateTelemetry();
+    updateScreenViews();
+  </script>
+</body>
+</html>
